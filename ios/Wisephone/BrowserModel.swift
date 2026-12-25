@@ -35,8 +35,10 @@ final class BrowserModel: NSObject {
     @ObservationIgnored private let check: Checker
     /// Addresses allowed during this session, without their fragments.
     @ObservationIgnored private var approved: Set<String> = []
-    /// Identifies the newest check, so a slow answer about an older page can't uncover a newer one.
-    @ObservationIgnored private var latestCheck = 0
+    /// The page checked most recently, so a slow answer about an older page can't uncover a newer one.
+    @ObservationIgnored private var latestCheck = ""
+    /// Checks still running. A redirect is noticed twice (as a load and as an address change) but asked once.
+    @ObservationIgnored private var running: [String: Task<PageResult, Never>] = [:]
     @ObservationIgnored private var observers: [NSKeyValueObservation] = []
 
     /// Sites that may not appear inside other pages. Video players are fine: they show one video.
@@ -50,7 +52,7 @@ final class BrowserModel: NSObject {
 
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
-        config.allowsPictureInPictureMediaPlayback = false // a floating video would outlive the block screen
+        config.allowsPictureInPictureMediaPlayback = false  // a floating video would outlive the block screen
         config.mediaTypesRequiringUserActionForPlayback = .all
         config.dataDetectorTypes = []
         config.userContentController.addUserScript(Self.quietYouTube)
@@ -60,9 +62,10 @@ final class BrowserModel: NSObject {
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
-        webView.allowsLinkPreview = false // its menu offers ways out of the app
+        webView.allowsLinkPreview = false  // its menu offers ways out of the app
         observers = [
             webView.observe(\.url) { [weak self] _, _ in MainActor.assumeIsolated { self?.addressChanged() } },
+            webView.observe(\.isLoading) { [weak self] _, _ in MainActor.assumeIsolated { self?.loadingChanged() } },
             webView.observe(\.estimatedProgress) { [weak self] view, _ in
                 MainActor.assumeIsolated { self?.progress = view.estimatedProgress }
             },
@@ -88,7 +91,7 @@ final class BrowserModel: NSObject {
         if isBlockedBeforeLoading {
             uncover()
         } else if webView.canGoBack {
-            cover() // stays up until the earlier page is back, so a blocked one never flashes past
+            cover()  // stays up until the earlier page is back, so a blocked one never flashes past
             webView.goBack()
         }
     }
@@ -127,11 +130,14 @@ final class BrowserModel: NSObject {
     private func verify(_ url: URL) async -> Bool {
         if isApproved(url) { return true }
         cover()
-        latestCheck += 1
-        let mine = latestCheck
-        let result = await check(url, purpose)
-        if result.allow { approved.insert(Self.key(url)) }
-        guard mine == latestCheck else { return false }
+        let key = Self.key(url)
+        latestCheck = key
+        let task = running[key] ?? Task { await check(url, purpose) }
+        running[key] = task
+        let result = await task.value
+        running[key] = nil
+        if result.allow { approved.insert(key) }
+        guard key == latestCheck else { return false }
         if !result.allow {
             phase = .blocked(url, result)
             webView.stopLoading()
@@ -148,6 +154,11 @@ final class BrowserModel: NSObject {
             return
         }
         Task { if await verify(url) { uncover() } }
+    }
+
+    /// Going back within a single-page app changes the address while "loading", then just stops loading.
+    private func loadingChanged() {
+        if phase == .checking, !webView.isLoading, running.isEmpty { uncoverIfApproved() }
     }
 
     private func cover() {
@@ -170,15 +181,15 @@ final class BrowserModel: NSObject {
     /// things they reappear, but tapping one is still checked.
     private static let quietYouTube = WKUserScript(
         source: """
-        if (/(^|\\.)youtube\\.com$/.test(location.hostname)) {
-          const style = document.createElement('style');
-          style.textContent = `ytm-reel-shelf-renderer, ytm-shorts-lockup-view-model, ytm-pivot-bar-renderer,
-            ytm-item-section-renderer[section-identifier="related-items"], ytm-comments-entry-point-header-renderer,
-            ytm-comment-section-renderer, ytd-reel-shelf-renderer, #related, #comments,
-            .ytp-endscreen-content, .ytp-ce-element { display: none !important }`;
-          document.documentElement.append(style);
-        }
-        """,
+            if (/(^|\\.)youtube\\.com$/.test(location.hostname)) {
+              const style = document.createElement('style');
+              style.textContent = `ytm-reel-shelf-renderer, ytm-shorts-lockup-view-model, ytm-pivot-bar-renderer,
+                ytm-item-section-renderer[section-identifier="related-items"], ytm-comments-entry-point-header-renderer,
+                ytm-comment-section-renderer, ytd-reel-shelf-renderer, #related, #comments,
+                .ytp-endscreen-content, .ytp-ce-element { display: none !important }`;
+              document.documentElement.append(style);
+            }
+            """,
         injectionTime: .atDocumentStart, forMainFrameOnly: false
     )
 }
@@ -186,7 +197,7 @@ final class BrowserModel: NSObject {
 extension BrowserModel: WKNavigationDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let url = action.request.url else { return .cancel }
-        guard let frame = action.targetFrame else { return .allow } // a pop-up: createWebViewWith handles it
+        guard let frame = action.targetFrame else { return .allow }  // a pop-up: createWebViewWith handles it
         guard frame.isMainFrame else { return allowsFrame(url) ? .allow : .cancel }
         guard url.isWeb else {
             if url.scheme == "about" { return .allow }
@@ -221,7 +232,7 @@ extension BrowserModel: WKNavigationDelegate {
         if phase == .checking { uncoverIfApproved() }
     }
 
-    private func uncoverIfApproved() {
+    fileprivate func uncoverIfApproved() {
         if let url = webView.url, isApproved(url) || url.scheme == "about" { uncover() }
     }
 
@@ -253,7 +264,9 @@ extension BrowserModel: WKUIDelegate {
         _ = await ask(message, isQuestion: false)
     }
 
-    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async
+        -> Bool
+    {
         await ask(message, isQuestion: true)
     }
 

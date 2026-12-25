@@ -98,6 +98,14 @@ struct BrowserModelTests {
         #expect(checks.paths == ["/ok", "/bad"])
     }
 
+    @Test func redirectToAnAllowedPageOpens() async {
+        site.redirects["/ok"] = "/next"
+        let model = await open("/ok", delay: .milliseconds(200))
+        await wait("the page") { model.phase == .browsing && !model.webView.isLoading }
+        #expect(model.webView.url?.path() == "/next")
+        #expect(checks.paths == ["/ok", "/next"])
+    }
+
     /// The YouTube bug: the address changes with JavaScript and no page load.
     @Test func inPageNavigationIsChecked() async {
         site.pages["/ok"] = "<a id=a onclick=\"history.pushState({}, '', '/feed')\">x</a>"
@@ -154,12 +162,14 @@ struct BrowserModelTests {
 
     /// Whether the browser lets a frame start loading the address.
     private func embed(_ address: String) -> Bool {
-        let model = BrowserModel(url: URL(string: "about:blank")!, purpose: "", restrictedDomains: ["feeds.example"]) { _, _ in .failure("") }
+        let model = BrowserModel(url: URL(string: "about:blank")!, purpose: "", restrictedDomains: ["feeds.example"]) { _, _ in .failure("")
+        }
         return model.allowsFrame(URL(string: address)!)
     }
 
     @Test func aSlowAnswerAboutAnOldPageCannotUncoverANewerBlock() async {
-        site.pages["/ok"] = "<a id=a onclick=\"history.pushState({}, '', '/slow'); setTimeout(() => history.pushState({}, '', '/feed'), 50)\">x</a>"
+        site.pages["/ok"] =
+            "<a id=a onclick=\"history.pushState({}, '', '/slow'); setTimeout(() => history.pushState({}, '', '/feed'), 50)\">x</a>"
         let base = await site.start()
         let model = BrowserModel(url: base.appending(path: "/ok"), purpose: "", restrictedDomains: []) { url, _ in
             if url.path() == "/slow" { try? await Task.sleep(for: .milliseconds(500)) }

@@ -39,10 +39,12 @@ private struct MainView: View {
         .fullScreenCover(item: $app.browser, onDismiss: { Task { await app.refresh() } }) {
             BrowserView(session: $0, app: app)
         }
-        .sheet(item: $app.needsPurpose) { PurposeView(url: $0) }
+        .sheet(item: $app.needsPurpose, onDismiss: app.sheetDismissed) { PurposeView(url: $0) }
         .alert("Something went wrong", isPresented: .constant(app.error != nil && app.browser == nil), presenting: app.error) { _ in
             Button("OK") { app.error = nil }
-        } message: { Text($0) }
+        } message: {
+            Text($0)
+        }
     }
 }
 
@@ -74,8 +76,8 @@ private struct PurposeView: View {
 
     private func go() {
         guard !purpose.isBlank else { return }
+        app.openAfterDismissal(url, purpose: purpose)
         dismiss()
-        app.open(url, purpose: purpose)
     }
 }
 

@@ -11,6 +11,7 @@
     "format": "biome check --write .",
     "check": "npm run typecheck && npm run lint && npm test",
     "dev": "node dev/local.ts",
+    "doctor": "node dev/doctor.ts",
     "profiles": "node dev/profiles.ts",
     "eval": "node evals/run.ts",
     "deploy": "wrangler deploy"

@@ -14,8 +14,9 @@ struct ScannerView: View {
                 switch allowed {
                 case nil: ProgressView()
                 case false?:
-                    ContentUnavailableView("No camera access", systemImage: "camera",
-                                           description: Text("Turn on Camera for Wisephone in the Settings app."))
+                    ContentUnavailableView(
+                        "No camera access", systemImage: "camera",
+                        description: Text("Turn on Camera for Wisephone in the Settings app."))
                 case true?:
                     CameraView(onCode: found).ignoresSafeArea()
                         .overlay(alignment: .bottom) {
@@ -34,8 +35,8 @@ struct ScannerView: View {
             message = "That code isn't a web link"
             return
         }
-        dismiss()
         onLink(url)
+        dismiss()
     }
 }
 
@@ -63,7 +64,8 @@ private final class CameraController: UIViewController, AVCaptureMetadataOutputO
         preview.videoGravity = .resizeAspectFill
         view.layer.addSublayer(preview)
         guard let camera = AVCaptureDevice.default(for: .video), let input = try? AVCaptureDeviceInput(device: camera),
-              session.canAddInput(input) else { return }
+            session.canAddInput(input)
+        else { return }
         session.addInput(input)
         let output = AVCaptureMetadataOutput()
         guard session.canAddOutput(output) else { return }
@@ -80,7 +82,7 @@ private final class CameraController: UIViewController, AVCaptureMetadataOutputO
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         nonisolated(unsafe) let session = session
-        Task.detached { session.startRunning() } // blocks, so not on the main thread
+        Task.detached { session.startRunning() }  // blocks, so not on the main thread
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -92,7 +94,7 @@ private final class CameraController: UIViewController, AVCaptureMetadataOutputO
     nonisolated func metadataOutput(_: AVCaptureMetadataOutput, didOutput objects: [AVMetadataObject], from _: AVCaptureConnection) {
         guard let code = (objects.first as? AVMetadataMachineReadableCodeObject)?.stringValue else { return }
         MainActor.assumeIsolated {
-            guard code != lastCode else { return } // the same code arrives many times a second
+            guard code != lastCode else { return }  // the same code arrives many times a second
             lastCode = code
             onCode(code)
         }

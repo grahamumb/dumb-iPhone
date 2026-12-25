@@ -15,6 +15,8 @@ final class AppModel {
     var browser: BrowserSession?
     /// A link to a feed site that needs a purpose before it opens.
     var needsPurpose: URL?
+    /// Opens once the sheet that asked for it has gone: iOS drops a screen presented during a dismissal.
+    @ObservationIgnored private var queued: (url: URL, purpose: String)?
     var error: String?
 
     var api: API? { connection.map(API.init) }
@@ -23,7 +25,7 @@ final class AppModel {
         guard let new = Connection(server: server, token: token) else {
             throw APIError(errorDescription: "Enter the server's https address and the full token.")
         }
-        status = try await API(connection: new).get("status") // must work before it's saved
+        status = try await API(connection: new).get("status")  // must work before it's saved
         try new.save()
         connection = new
     }
@@ -31,8 +33,9 @@ final class AppModel {
     func refresh() async {
         do {
             status = try await api?.get("status")
-        } catch where !(error is CancellationError || (error as? URLError)?.code == .cancelled) {
-            self.error = error.localizedDescription
+        } catch  where !(error is CancellationError || (error as? URLError)?.code == .cancelled) {
+            // With a status already on screen, being briefly offline isn't worth an alert.
+            if status == nil { self.error = error.localizedDescription }
         } catch {}
     }
 
@@ -75,6 +78,14 @@ final class AppModel {
         } else {
             browser = BrowserSession(url: url, purpose: purpose)
         }
+    }
+
+    func openAfterDismissal(_ url: URL, purpose: String) { queued = (url, purpose) }
+
+    func sheetDismissed() {
+        guard let next = queued else { return }
+        queued = nil
+        open(next.url, purpose: next.purpose)
     }
 
     /// A link handed over by another app: https://… or wisephone://open?url=https://…

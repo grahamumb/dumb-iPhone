@@ -17,9 +17,11 @@ struct AppsView: View {
         NavigationStack {
             List {
                 if requests.isEmpty {
-                    ContentUnavailableView("No extra apps", systemImage: "square.grid.2x2",
-                                           description: Text("If you need an app, ask for it here and say why."))
-                        .listRowSeparator(.hidden)
+                    ContentUnavailableView(
+                        "No extra apps", systemImage: "square.grid.2x2",
+                        description: Text("If you need an app, ask for it here and say why.")
+                    )
+                    .listRowSeparator(.hidden)
                 }
                 section("Waiting", waiting)
                 section("On your phone", current)
@@ -68,7 +70,8 @@ private struct RequestRow: View {
         let style = Date.FormatStyle(date: .abbreviated, time: .shortened)
         switch request.status {
         case .asking: return "Has a question for you"
-        case .cooldown: return request.isReady ? "Ready to confirm" : "Can be confirmed \(Date(ms: request.eligibleAt ?? 0).formatted(style))"
+        case .cooldown:
+            return request.isReady ? "Ready to confirm" : "Can be confirmed \(Date(ms: request.eligibleAt ?? 0).formatted(style))"
         case .installing: return isManual ? "Approved: add it from your Mac" : "Installing"
         case .active: return request.expiresAt.map { "Until \(Date(ms: $0).formatted(style))" } ?? "Allowed"
         case .denied: return "Not allowed · \(Date(ms: request.createdAt).formatted(style))"
@@ -113,8 +116,12 @@ private struct AppLabel: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AsyncImage(url: URL(string: app.icon)) { $0.resizable() } placeholder: { Color(.systemFill) }
-                .frame(width: 44, height: 44).clipShape(.rect(cornerRadius: 10)).accessibilityHidden(true)
+            AsyncImage(url: URL(string: app.icon)) {
+                $0.resizable()
+            } placeholder: {
+                Color(.systemFill)
+            }
+            .frame(width: 44, height: 44).clipShape(.rect(cornerRadius: 10)).accessibilityHidden(true)
             VStack(alignment: .leading) {
                 Text(app.name).font(.headline).lineLimit(2)
                 Text(detail).font(.caption).foregroundStyle(.secondary)
@@ -148,8 +155,12 @@ private struct RequestView: View {
                 if let results {
                     Section(results.isEmpty ? "Nothing found" : "Pick one to ask for") {
                         ForEach(results) { found in
-                            Button { ask(for: found) } label: { AppLabel(app: found, detail: "\(found.developer) · \(found.price)") }
-                                .tint(.primary).disabled(reason.isBlank)
+                            Button {
+                                ask(for: found)
+                            } label: {
+                                AppLabel(app: found, detail: "\(found.developer) · \(found.price)")
+                            }
+                            .tint(.primary).disabled(reason.isBlank)
                         }
                     }
                 }
@@ -175,16 +186,18 @@ private struct RequestView: View {
             let found: Found? = await app.perform("apps/find", ["query": query])
             results = found?.apps
             busy = false
-            if found == nil { dismiss() } // the error alert is behind this sheet
+            if found == nil { dismiss() }  // the error alert is behind this sheet
         }
     }
 
     private func ask(for found: StoreApp) {
         busy = true
         Task {
-            let _: AppRequest? = await app.perform("apps/request", [
-                "bundleId": found.bundleId, "query": query, "reason": reason, "timezone": TimeZone.current.identifier,
-            ])
+            let _: AppRequest? = await app.perform(
+                "apps/request",
+                [
+                    "bundleId": found.bundleId, "query": query, "reason": reason, "timezone": TimeZone.current.identifier,
+                ])
             dismiss()
         }
     }

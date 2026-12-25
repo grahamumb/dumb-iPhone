@@ -12,6 +12,10 @@ spec) → [`README.md`](../README.md) (Android build and install) →
 
 ---
 
+> **Update, December 2026:** the iPhone version is built (`ios/` and `server/`). Where this document and
+> [`SETUP.md`](SETUP.md) disagree about iOS, follow `SETUP.md`. The biggest change from Android: the keys,
+> policies, clock and reviewer live on a server, so clearing or deleting the app gets around nothing.
+
 ## 1. Before anything else: don't finish setting up the iPhone yet
 
 The strongest restrictions on iOS (an app allowlist, hiding Safari) only work on a **supervised**

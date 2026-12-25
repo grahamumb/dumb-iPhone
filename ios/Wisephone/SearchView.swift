@@ -17,7 +17,9 @@ struct SearchView: View {
             List {
                 if turns.isEmpty { start } else { conversation }
                 if busy {
-                    HStack { ProgressView(); Text("Thinking…").foregroundStyle(.secondary) }
+                    HStack {
+                        ProgressView(); Text("Thinking…").foregroundStyle(.secondary)
+                    }
                 }
             }
             .listStyle(.plain)
@@ -32,8 +34,10 @@ struct SearchView: View {
                     Button("Scan QR Code", systemImage: "qrcode.viewfinder") { scanning = true }
                 }
             }
-            .fullScreenCover(isPresented: $scanning) {
-                ScannerView { app.open($0, purpose: "Scanned a QR code out in the world, such as a menu, parking meter or sign") }
+            .fullScreenCover(isPresented: $scanning, onDismiss: app.sheetDismissed) {
+                ScannerView {
+                    app.openAfterDismissal($0, purpose: "Scanned a QR code out in the world, such as a menu, parking meter or sign")
+                }
             }
         }
     }
@@ -42,9 +46,11 @@ struct SearchView: View {
         let pinned = pinnedData.strings
         let recent = recentData.strings.filter { !pinned.contains($0) }
         if pinned.isEmpty, recent.isEmpty, !busy {
-            ContentUnavailableView("Ask, or go somewhere", systemImage: "magnifyingglass",
-                                   description: Text("A question gets an answer. A site or address opens the page."))
-                .listRowSeparator(.hidden)
+            ContentUnavailableView(
+                "Ask, or go somewhere", systemImage: "magnifyingglass",
+                description: Text("A question gets an answer. A site or address opens the page.")
+            )
+            .listRowSeparator(.hidden)
         }
         if !pinned.isEmpty {
             Section("Pinned") {
@@ -69,7 +75,11 @@ struct SearchView: View {
     }
 
     private func row(_ text: String, icon: String) -> some View {
-        Button { submit(text) } label: { Label(text, systemImage: icon).lineLimit(1) }.tint(.primary)
+        Button {
+            submit(text)
+        } label: {
+            Label(text, systemImage: icon).lineLimit(1)
+        }.tint(.primary)
     }
 
     @ViewBuilder private var conversation: some View {
@@ -104,7 +114,9 @@ struct SearchView: View {
                     .focused($focused).submitLabel(.go).autocorrectionDisabled()
                     .onSubmit { submit(query) }
                 if busy {
-                    Button("Stop", systemImage: "stop.circle.fill") { task?.cancel(); busy = false }.labelStyle(.iconOnly)
+                    Button("Stop", systemImage: "stop.circle.fill") {
+                        task?.cancel(); busy = false
+                    }.labelStyle(.iconOnly)
                 } else if !query.isEmpty {
                     Button("Clear", systemImage: "xmark.circle.fill") { query = "" }.labelStyle(.iconOnly).tint(.secondary)
                 }
@@ -187,7 +199,9 @@ struct MarkdownText: View {
                 if trimmed.hasPrefix("#") {
                     Text(inline(String(trimmed.drop { $0 == "#" || $0 == " " }))).font(.headline)
                 } else if trimmed.hasPrefix("- ") || trimmed.hasPrefix("* ") {
-                    HStack(alignment: .firstTextBaseline) { Text("•"); Text(inline(String(trimmed.dropFirst(2)))) }
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("•"); Text(inline(String(trimmed.dropFirst(2))))
+                    }
                 } else {
                     Text(inline(trimmed))
                 }
@@ -195,10 +209,12 @@ struct MarkdownText: View {
         }
         .textSelection(.enabled)
         // Links go through the filter like everything else, never out to another app.
-        .environment(\.openURL, OpenURLAction { url in
-            if url.isWeb { app.open(url) }
-            return .handled
-        })
+        .environment(
+            \.openURL,
+            OpenURLAction { url in
+                if url.isWeb { app.open(url) }
+                return .handled
+            })
     }
 
     private func inline(_ text: String) -> AttributedString {

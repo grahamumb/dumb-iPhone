@@ -1,7 +1,8 @@
 # Wisephone
 
-> **Porting this to iPhone?** Start with [`docs/HANDOFF.md`](docs/HANDOFF.md). The rest of this file is
-> about the Android app.
+> **iPhone version:** the app is in `ios/` and its server in `server/`. Set it up with
+> [`docs/SETUP.md`](docs/SETUP.md); the background is in [`docs/HANDOFF.md`](docs/HANDOFF.md). The rest of
+> this file is about the Android app.
 
 The front door of a locked-down Samsung Galaxy A15 managed by ManageEngine MDM. It has three tabs:
 

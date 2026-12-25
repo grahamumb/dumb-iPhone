@@ -158,3 +158,12 @@ test("a very long address still keeps its purposes apart, within storage key lim
   assert.equal((await brain.check(url, "funny cats")).allow, false);
   for (const key of store.data.keys()) assert.ok(key.length < 1000);
 });
+
+test("expired decisions are cleaned up", async () => {
+  const { brain, judge, clock, store } = setup();
+  judge.replies.push(pageVerdict());
+  await brain.check("https://example.com", "");
+  clock.now += 8 * DAY;
+  await brain.tick();
+  assert.equal((await store.list("decision:")).size, 0);
+});

@@ -28,18 +28,27 @@ struct SettingsView: View {
                 }
             }
             Section("Policies") {
-                NavigationLink("Browsing") { PolicyEditor(title: "Browsing policy", type: "browsingPolicy", text: s.browsingPolicy, submit: change) }
+                NavigationLink("Browsing") {
+                    PolicyEditor(title: "Browsing policy", type: "browsingPolicy", text: s.browsingPolicy, submit: change)
+                }
                 NavigationLink("Apps") { PolicyEditor(title: "App policy", type: "appPolicy", text: s.appPolicy, submit: change) }
             }
             Section("Sites") {
-                NavigationLink("Always allowed") { DomainList(title: "Always allowed", kind: "allowlist", domains: s.allowlist, submit: change) }
-                    .badge(s.allowlist.count)
-                NavigationLink("Always blocked") { DomainList(title: "Always blocked", kind: "blocklist", domains: s.blocklist, submit: change) }
-                    .badge(s.blocklist.count)
+                NavigationLink("Always allowed") {
+                    DomainList(title: "Always allowed", kind: "allowlist", domains: s.allowlist, submit: change)
+                }
+                .badge(s.allowlist.count)
+                NavigationLink("Always blocked") {
+                    DomainList(title: "Always blocked", kind: "blocklist", domains: s.blocklist, submit: change)
+                }
+                .badge(s.blocklist.count)
             }
             Section {
-                NumberRow(title: "Feed-site pages a day", type: "dailyRestrictedPages", value: s.dailyRestrictedPages, range: 0...100, submit: change)
-                NumberRow(title: "App cooldown (hours)", type: "cooldownHours", value: s.cooldownHours, range: 0...336, step: 12, submit: change)
+                NumberRow(
+                    title: "Feed-site pages a day", type: "dailyRestrictedPages", value: s.dailyRestrictedPages, range: 0...100,
+                    submit: change)
+                NumberRow(
+                    title: "App cooldown (hours)", type: "cooldownHours", value: s.cooldownHours, range: 0...336, step: 12, submit: change)
                 NumberRow(title: "Remember decisions (days)", type: "cacheDays", value: s.cacheDays, range: 1...60, submit: change)
             } header: {
                 Text("Limits")
@@ -130,7 +139,11 @@ private struct PolicyEditor: View {
             }
         }
         .navigationTitle(title)
-        .toolbar { Button("Save") { submit(type, text); dismiss() }.disabled(text.isBlank) }
+        .toolbar {
+            Button("Save") {
+                submit(type, text); dismiss()
+            }.disabled(text.isBlank)
+        }
     }
 }
 
@@ -175,11 +188,19 @@ private struct NumberRow: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            Stepper(value: Binding { draft ?? value } set: { draft = $0 }, in: range, step: step) {
+            Stepper(
+                value: Binding {
+                    draft ?? value
+                } set: {
+                    draft = $0
+                }, in: range, step: step
+            ) {
                 LabeledContent(title, value: "\(draft ?? value)")
             }
             if let draft, draft != value {
-                Button("Save \(draft)") { submit(type, "\(draft)"); self.draft = nil }.buttonStyle(.bordered)
+                Button("Save \(draft)") {
+                    submit(type, "\(draft)"); self.draft = nil
+                }.buttonStyle(.bordered)
             }
         }
     }

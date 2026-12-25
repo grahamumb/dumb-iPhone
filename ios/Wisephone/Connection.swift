@@ -13,15 +13,17 @@ nonisolated struct Connection: Codable, Equatable, Sendable {
         let address = server.trimmingCharacters(in: .whitespacesAndNewlines)
         let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: address), let host = url.host(), token.count >= 32,
-              url.scheme == "https" || (url.scheme == "http" && ["localhost", "127.0.0.1"].contains(host))
+            url.scheme == "https" || (url.scheme == "http" && ["localhost", "127.0.0.1"].contains(host))
         else { return nil }
         self.server = url
         self.token = token
     }
 
-    private static var query: [CFString: Any] { [
-        kSecClass: kSecClassGenericPassword, kSecAttrService: "wisephone", kSecAttrAccount: "connection",
-    ] }
+    private static var query: [CFString: Any] {
+        [
+            kSecClass: kSecClassGenericPassword, kSecAttrService: "wisephone", kSecAttrAccount: "connection",
+        ]
+    }
 
     static func load() -> Connection? {
         var result: CFTypeRef?

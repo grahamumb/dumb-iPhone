@@ -9,10 +9,11 @@ struct BrowserView: View {
     @State private var appealing: URL?
 
     init(session: BrowserSession, app: AppModel) {
-        _model = State(initialValue: BrowserModel(
-            url: session.url, purpose: session.purpose, restrictedDomains: app.status?.restrictedDomains ?? [],
-            check: { await app.check($0, purpose: $1) }
-        ))
+        _model = State(
+            initialValue: BrowserModel(
+                url: session.url, purpose: session.purpose, restrictedDomains: app.status?.restrictedDomains ?? [],
+                check: { await app.check($0, purpose: $1) }
+            ))
     }
 
     var body: some View {
@@ -32,7 +33,9 @@ struct BrowserView: View {
         .alert(model.currentURL.shortHost, isPresented: .constant(model.dialog != nil), presenting: model.dialog) { dialog in
             Button("OK") { dialog.answer(true) }
             if dialog.isQuestion { Button("Cancel", role: .cancel) { dialog.answer(false) } }
-        } message: { Text($0.message) }
+        } message: {
+            Text($0.message)
+        }
         .sheet(item: $appealing) { url in
             AppealView(url: url, purpose: model.purpose) { model.openAppealed(url) }
         }
@@ -144,7 +147,9 @@ private struct AppealView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    if busy { ProgressView() } else {
+                    if busy {
+                        ProgressView()
+                    } else {
                         Button("Ask", action: ask).disabled(why.isBlank || refusal != nil)
                     }
                 }

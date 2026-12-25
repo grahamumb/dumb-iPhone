@@ -534,7 +534,7 @@ export class Brain {
     await this.#d.store.put("pushedAllowlist", wanted);
   }
 
-  /** Expire passes and retry unfinished MDM work. Returns when to run next, or null if there's nothing to wait for. */
+  /** Expire passes, retry unfinished MDM work and drop old records. Returns when to run next, or null if there's nothing to wait for. */
   async tick(): Promise<number | null> {
     const now = this.#d.now();
     for (const r of await this.#requests())
@@ -551,6 +551,8 @@ export class Brain {
 
     for (const [key, e] of await this.#d.store.list<LogEvent>("event:"))
       if (e.at < now - EVENTS_KEPT_FOR) await this.#d.store.delete(key);
+    for (const [key, d] of await this.#d.store.list<Decision>("decision:"))
+      if (d.expiresAt <= now) await this.#d.store.delete(key);
 
     const wake = (await this.#requests())
       .filter((r) => r.status === "active" && r.expiresAt)
