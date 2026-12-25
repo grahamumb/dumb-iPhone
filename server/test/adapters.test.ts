@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { AppleAppStore } from "../src/appstore.ts";
 import { ManualMdm, SimpleMdm } from "../src/mdm.ts";
 import { fetchPageInfo, parsePageInfo } from "../src/pageinfo.ts";
-import { makeMdm } from "../src/setup.ts";
+import { allowlistProblem, makeMdm } from "../src/setup.ts";
 import { PARKING } from "./helpers.ts";
 
 type Reply = [status: number, body: unknown];
@@ -169,4 +169,12 @@ test("the allowlist setting comes from exactly one ID", () => {
     () => makeMdm({ ...base, SIMPLEMDM_DECLARATION_ID: "1", SIMPLEMDM_PROFILE_ID: "2" }),
     /only one/,
   );
+});
+
+test("the allowlist kind must suit the phone's iOS version", () => {
+  assert.equal(allowlistProblem("profile", "26.5"), "");
+  assert.equal(allowlistProblem("declaration", "27.0"), "");
+  assert.match(allowlistProblem("declaration", "26.5"), /ignores/);
+  // Deprecated, not removed: worth switching, but not known to be broken.
+  assert.match(allowlistProblem("profile", "27.1"), /deprecated/);
 });

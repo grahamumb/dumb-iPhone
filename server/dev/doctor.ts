@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import Anthropic from "@anthropic-ai/sdk";
 import { DEFAULT_MODEL, WISEPHONE_BUNDLE_ID } from "../src/config.ts";
-import { type Config, makeMdm } from "../src/setup.ts";
+import { allowlistProblem, type Config, makeMdm } from "../src/setup.ts";
 
 if (existsSync(".dev.vars")) process.loadEnvFile(".dev.vars");
 const env = process.env as Config;
@@ -55,9 +55,17 @@ if (!env.SIMPLEMDM_API_KEY) {
   });
   await check("SimpleMDM allowlist", async () => {
     makeMdm(env); // refuses two lists at once
-    const [path, name] = env.SIMPLEMDM_PROFILE_ID
-      ? ["/custom_configuration_profiles", "SIMPLEMDM_PROFILE_ID"]
-      : ["/custom_declarations", "SIMPLEMDM_DECLARATION_ID"];
+    if (!env.SIMPLEMDM_PROFILE_ID && !env.SIMPLEMDM_DECLARATION_ID)
+      throw new Error("set SIMPLEMDM_PROFILE_ID (iOS 26 and earlier) or SIMPLEMDM_DECLARATION_ID (iOS 27+)");
+    const kind = env.SIMPLEMDM_PROFILE_ID ? "profile" : "declaration";
+    for (const { attributes } of await mdm<Item[]>("/devices")) {
+      const problem = allowlistProblem(kind, String(attributes.os_version));
+      if (problem) throw new Error(problem);
+    }
+    const [path, name] =
+      kind === "profile"
+        ? ["/custom_configuration_profiles", "SIMPLEMDM_PROFILE_ID"]
+        : ["/custom_declarations", "SIMPLEMDM_DECLARATION_ID"];
     const all = await mdm<Item[]>(path);
     const hit = all.find((p) => String(p.id) === env[name as keyof Config]);
     if (!hit)

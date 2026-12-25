@@ -10,7 +10,7 @@ export class ManualMdm implements Mdm {
 
 export interface SimpleMdmConfig {
   apiKey: string;
-  /** The custom declaration (or, as a fallback, custom profile) that holds the allowlist and nothing else. */
+  /** The custom declaration (iOS 27+) or custom profile (iOS 26 and earlier) that holds the allowlist and nothing else. */
   allowlist: { kind: "declaration" | "profile"; id: string };
   /** The assignment group containing just this phone. */
   groupId: string;

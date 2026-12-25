@@ -87,22 +87,26 @@ profile even if you remove the management.
    then arrive from iCloud over the next hours.
 4. **You:** check that Settings says the iPhone is supervised, then install Wisephone from Xcode again.
 5. **Claude:** `npm run profiles` writes the lock files to `server/out/`.
-6. **You:** in SimpleMDM, go to Configs > Profiles > Create Profile > **Custom Declaration**. For Type enter
-   `com.apple.configuration.app.settings`, and for Payload upload `allowlist.json`. Create an assignment group
-   with only this phone in it and assign the declaration. Only assigned phones are locked, so check the group.
-   Create an API key and put it in `server/.dev.vars`.
-7. **Claude:** `npm run doctor` lists the declaration and group IDs to fill in.
+6. **You:** check Settings > General > About for the iOS version **now**, because the erase may have updated it.
+   In SimpleMDM, go to Configs > Profiles > Create Profile and add the matching list, never both:
+
+   | iOS version | Kind | File | ID goes in |
+   |---|---|---|---|
+   | 26 or earlier | Custom configuration profile | `allowlist-ios26.mobileconfig` | `SIMPLEMDM_PROFILE_ID` |
+   | 27 or later | Custom Declaration, Type `com.apple.configuration.app.settings` | `allowlist-ios27.json` (as the Payload) | `SIMPLEMDM_DECLARATION_ID` |
+
+   Create an assignment group with only this phone in it and assign the list. Create an API key. Put the key and
+   IDs in `server/.dev.vars`.
+7. **Claude:** `npm run doctor` finds the IDs, and checks that the list suits the phone's iOS version.
 8. **You:** set the same three values on the server with `npx wrangler secret put`: `SIMPLEMDM_API_KEY`,
-   `SIMPLEMDM_DECLARATION_ID` and `SIMPLEMDM_GROUP_ID`.
+   `SIMPLEMDM_GROUP_ID`, and the list ID from step 6.
 
 ### Test before you lock
 
 Install `1-floor-trial.mobileconfig` with Configurator. It has the same rules but can be deleted. Then check:
 
-- [ ] Only allowed apps are visible. If all apps still show, check that the phone is supervised and on iOS 27 or
-      later. If it is, unassign the declaration, upload `allowlist-fallback.mobileconfig` as a custom profile
-      instead, and use `SIMPLEMDM_PROFILE_ID` in place of `SIMPLEMDM_DECLARATION_ID`. Never use both: an app
-      then has to be on both lists, and only one is kept up to date.
+- [ ] Only allowed apps are visible. If all apps still show, check that the phone is supervised, that it's in the
+      assignment group, and that the list matches its iOS version.
 - [ ] Safari and the App Store are gone, and Wisephone still opens.
 - [ ] Request ParkMobile in Wisephone: it's approved, appears and opens. Remove it: it disappears.
 - [ ] Sign in to one app that uses a web login. Blocking Safari may break these.
@@ -116,6 +120,9 @@ you want real friction.
 
 ## Later
 
+- **Updating from iOS 26 to 27:** the old list is deprecated on 27 but not removed, so it may keep working.
+  Right after updating, check that blocked apps are still hidden. Then swap to the iOS 27 list: assign the new
+  one, change the ID on the server (delete the old secret), and unassign the old one.
 - **Links from other apps:** ask Apple for the
   [default browser entitlement](https://developer.apple.com/documentation/xcode/preparing-your-app-to-be-the-default-browser).
   Until then, tapping a link in Messages does nothing useful with Safari blocked: copy it into Wisephone.

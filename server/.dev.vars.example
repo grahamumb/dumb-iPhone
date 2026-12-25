@@ -5,7 +5,7 @@ ANTHROPIC_API_KEY=
 FILTER_MODEL=
 # Optional until the MDM is set up.
 SIMPLEMDM_API_KEY=
+# The allowlist: PROFILE for iOS 26 and earlier, DECLARATION for iOS 27 and later. Never both.
+SIMPLEMDM_PROFILE_ID=
 SIMPLEMDM_DECLARATION_ID=
-# Only if the declaration does not work, and never both:
-# SIMPLEMDM_PROFILE_ID=
 SIMPLEMDM_GROUP_ID=

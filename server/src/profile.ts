@@ -6,7 +6,7 @@ import { BROWSERS_AND_STORES } from "./guardrails.ts";
  * - The floor is installed once from the Mac with Apple Configurator. It closes the ways around Wisephone
  *   and stays even if the MDM goes away.
  * - The allowlist lives in the MDM. The server replaces it whole each time an app comes or goes. On iOS 27
- *   it's a declaration; the older profile is a fallback, since Apple has deprecated its key.
+ *   it's a declaration; iOS 26 and earlier need the profile, whose key Apple deprecated in 27.
  */
 
 type Plist = string | number | boolean | Plist[] | { [key: string]: Plist };

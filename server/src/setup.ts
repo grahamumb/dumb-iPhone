@@ -12,11 +12,21 @@ export interface Config {
   ANTHROPIC_API_KEY?: string;
   FILTER_MODEL?: string;
   SIMPLEMDM_API_KEY?: string;
-  /** The allowlist, as an iOS 27 declaration. */
+  /** The allowlist as a declaration, for iOS 27 and later. */
   SIMPLEMDM_DECLARATION_ID?: string;
-  /** Fallback instead of the declaration: the older kind of allowlist profile. */
+  /** The allowlist as a profile, for iOS 26 and earlier. Set this or the declaration, never both. */
   SIMPLEMDM_PROFILE_ID?: string;
   SIMPLEMDM_GROUP_ID?: string;
+}
+
+/** What's wrong with using this kind of allowlist on this iOS version, or "" if it's right. */
+export function allowlistProblem(kind: "declaration" | "profile", iosVersion: string): string {
+  const isNew = Number.parseInt(iosVersion, 10) >= 27;
+  if (kind === "declaration" && !isNew)
+    return `iOS ${iosVersion} ignores the declaration, so NO apps are blocked: use SIMPLEMDM_PROFILE_ID`;
+  if (kind === "profile" && isNew)
+    return `the profile's setting is deprecated on iOS ${iosVersion}: switch to SIMPLEMDM_DECLARATION_ID`;
+  return "";
 }
 
 export function makeMdm(config: Config): Mdm {
