@@ -19,7 +19,12 @@ export class ClaudeJudge implements Judge {
   #models: { main: string; filter: string };
 
   constructor(apiKey: string, models: { main: string; filter: string }) {
-    this.#client = new Anthropic({ apiKey: apiKey || "missing", authToken: null, maxRetries: 1 });
+    this.#client = new Anthropic({
+      apiKey: apiKey || "missing",
+      authToken: null,
+      baseURL: "https://api.anthropic.com",
+      maxRetries: 1,
+    });
     this.#models = models;
   }
 

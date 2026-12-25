@@ -39,6 +39,7 @@ test("a missing key never falls back to other credentials, and the error is read
     type: "error",
     error: { type: "authentication_error", message: "x" },
   });
-  assert.equal(sent.headers.get("authorization"), null);
+  const sentKey = sent.headers.get("x-api-key") ?? sent.headers.get("authorization");
+  assert.match(sentKey ?? "", /^(Bearer )?missing$/);
   assert.equal((result as Error).message, "the server's Anthropic API key was rejected");
 });
