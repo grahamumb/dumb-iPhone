@@ -1,0 +1,9 @@
+# Copy to .dev.vars (git-ignored) for `npm run dev`. In production use `npx wrangler secret put NAME`.
+PHONE_TOKEN=
+ANTHROPIC_API_KEY=
+# Optional: a different model for the page filter and search routing.
+FILTER_MODEL=
+# Optional until the MDM is set up.
+SIMPLEMDM_API_KEY=
+SIMPLEMDM_PROFILE_ID=
+SIMPLEMDM_GROUP_ID=

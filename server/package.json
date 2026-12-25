@@ -1,0 +1,28 @@
+{
+  "name": "wisephone-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The policy brain for the Wisephone iPhone app",
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "dev": "node dev/local.ts",
+    "profiles": "node dev/profiles.ts",
+    "eval": "node evals/run.ts",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

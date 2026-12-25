@@ -1,0 +1,8 @@
+{
+  "files": { "includes": ["src/**", "test/**", "evals/**", "dev/**", "*.json"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 110 },
+  "linter": {
+    "enabled": true,
+    "rules": { "preset": "recommended", "style": { "noNonNullAssertion": "off" } }
+  }
+}
