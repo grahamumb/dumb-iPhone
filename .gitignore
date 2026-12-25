@@ -1,0 +1,31 @@
+# Build output
+.gradle/
+build/
+/app/build/
+/app/release/
+*.apk
+*.aab
+
+# IDE
+.idea/
+*.iml
+.kotlin/
+
+# Machine-specific
+local.properties
+
+# SECRETS - never commit these
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+*.cer
+.env
+
+# iOS / macOS (for the port in ios/)
+.DS_Store
+xcuserdata/
+DerivedData/
+*.ipa

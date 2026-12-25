@@ -1,0 +1,4 @@
+<resources>
+    <!-- The Compose theme does the real styling; this only sets the window before Compose draws. -->
+    <style name="Theme.Wisephone" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
