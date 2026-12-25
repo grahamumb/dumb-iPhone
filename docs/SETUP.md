@@ -86,19 +86,23 @@ profile even if you remove the management.
    Transfer Apps & Data**. Don't restore a backup: it can undo the supervision. Contacts, photos and messages
    then arrive from iCloud over the next hours.
 4. **You:** check that Settings says the iPhone is supervised, then install Wisephone from Xcode again.
-5. **Claude:** `npm run profiles` writes the three lock files to `server/out/`.
-6. **You:** in SimpleMDM, upload `allowlist.mobileconfig` as a custom profile. Create an assignment group with
-   only this phone in it and assign the profile. Create an API key and put it in `server/.dev.vars`.
-7. **Claude:** `npm run doctor` lists the profile and group IDs to fill in.
+5. **Claude:** `npm run profiles` writes the lock files to `server/out/`.
+6. **You:** in SimpleMDM, go to Configs > Profiles > Create Profile > **Custom Declaration**. For Type enter
+   `com.apple.configuration.app.settings`, and for Payload upload `allowlist.json`. Create an assignment group
+   with only this phone in it and assign the declaration. Only assigned phones are locked, so check the group.
+   Create an API key and put it in `server/.dev.vars`.
+7. **Claude:** `npm run doctor` lists the declaration and group IDs to fill in.
 8. **You:** set the same three values on the server with `npx wrangler secret put`: `SIMPLEMDM_API_KEY`,
-   `SIMPLEMDM_PROFILE_ID` and `SIMPLEMDM_GROUP_ID`.
+   `SIMPLEMDM_DECLARATION_ID` and `SIMPLEMDM_GROUP_ID`.
 
 ### Test before you lock
 
 Install `1-floor-trial.mobileconfig` with Configurator. It has the same rules but can be deleted. Then check:
 
-- [ ] Only allowed apps are visible. **If all apps still show**, iOS 27 has dropped the older allowlist setting.
-      Tell Claude: the newer kind of setting has to replace it.
+- [ ] Only allowed apps are visible. If all apps still show, check that the phone is supervised and on iOS 27 or
+      later. If it is, unassign the declaration, upload `allowlist-fallback.mobileconfig` as a custom profile
+      instead, and use `SIMPLEMDM_PROFILE_ID` in place of `SIMPLEMDM_DECLARATION_ID`. Never use both: an app
+      then has to be on both lists, and only one is kept up to date.
 - [ ] Safari and the App Store are gone, and Wisephone still opens.
 - [ ] Request ParkMobile in Wisephone: it's approved, appears and opens. Remove it: it disappears.
 - [ ] Sign in to one app that uses a web login. Blocking Safari may break these.

@@ -1,4 +1,4 @@
-import { allowlistProfile } from "./profile.ts";
+import { allowlistDeclaration, allowlistProfile } from "./profile.ts";
 import type { Mdm, StoreApp } from "./types.ts";
 
 /** Used until an MDM is connected: approvals wait for the owner to install the app by hand. */
@@ -10,8 +10,8 @@ export class ManualMdm implements Mdm {
 
 export interface SimpleMdmConfig {
   apiKey: string;
-  /** The custom configuration profile that holds the allowlist, and nothing else. */
-  profileId: string;
+  /** The custom declaration (or, as a fallback, custom profile) that holds the allowlist and nothing else. */
+  allowlist: { kind: "declaration" | "profile"; id: string };
   /** The assignment group containing just this phone. */
   groupId: string;
 }
@@ -32,13 +32,17 @@ export class SimpleMdm implements Mdm {
   }
 
   async setAllowedApps(bundleIds: string[]) {
+    const { kind, id } = this.#config.allowlist;
     const form = new FormData();
-    form.set(
-      "mobileconfig",
-      new Blob([allowlistProfile(bundleIds)], { type: "application/x-apple-aspen-config" }),
-      "allowlist.mobileconfig",
-    );
-    await this.#call("PATCH", `/custom_configuration_profiles/${this.#config.profileId}`, form);
+    if (kind === "declaration") {
+      const file = new Blob([allowlistDeclaration(bundleIds)], { type: "application/json" });
+      form.set("payload", file, "allowlist.json");
+      await this.#call("PATCH", `/custom_declarations/${id}`, form);
+    } else {
+      const file = new Blob([allowlistProfile(bundleIds)], { type: "application/x-apple-aspen-config" });
+      form.set("mobileconfig", file, "allowlist.mobileconfig");
+      await this.#call("PATCH", `/custom_configuration_profiles/${id}`, form);
+    }
   }
 
   async installApp(app: StoreApp) {

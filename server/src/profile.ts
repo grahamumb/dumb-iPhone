@@ -1,11 +1,12 @@
 import { BROWSERS_AND_STORES } from "./guardrails.ts";
 
 /**
- * The two configuration profiles that lock the phone.
+ * What locks the phone.
  *
  * - The floor is installed once from the Mac with Apple Configurator. It closes the ways around Wisephone
  *   and stays even if the MDM goes away.
- * - The allowlist lives in the MDM. The server replaces it whole each time an app comes or goes.
+ * - The allowlist lives in the MDM. The server replaces it whole each time an app comes or goes. On iOS 27
+ *   it's a declaration; the older profile is a fallback, since Apple has deprecated its key.
  */
 
 type Plist = string | number | boolean | Plist[] | { [key: string]: Plist };
@@ -53,10 +54,28 @@ function profile(
 `;
 }
 
-export function allowlistProfile(bundleIds: string[]): string {
+function assertAllowlist(bundleIds: string[]) {
   if (!bundleIds.length) throw new Error("The allowlist can't be empty");
   const bad = bundleIds.find((id) => !/^[A-Za-z0-9.-]+$/.test(id));
   if (bad) throw new Error(`Not a bundle ID: ${bad}`);
+}
+
+/** Choose this type for the custom declaration in the MDM. Needs iOS 27 and supervision. */
+export const ALLOWLIST_DECLARATION_TYPE = "com.apple.configuration.app.settings";
+
+/** Only the declaration's payload: SimpleMDM adds the type and identifiers itself. */
+export function allowlistDeclaration(bundleIds: string[]): string {
+  assertAllowlist(bundleIds);
+  return JSON.stringify(
+    { Allowed: { AllowedApps: bundleIds.map((AppIdentifier) => ({ AppIdentifier })) } },
+    null,
+    2,
+  );
+}
+
+/** The older form of the same list (iOS 15 and later, deprecated in 27). */
+export function allowlistProfile(bundleIds: string[]): string {
+  assertAllowlist(bundleIds);
   return profile(
     "app.wisephone.allowlist",
     "Wisephone allowed apps",

@@ -5,5 +5,7 @@ ANTHROPIC_API_KEY=
 FILTER_MODEL=
 # Optional until the MDM is set up.
 SIMPLEMDM_API_KEY=
-SIMPLEMDM_PROFILE_ID=
+SIMPLEMDM_DECLARATION_ID=
+# Only if the declaration does not work, and never both:
+# SIMPLEMDM_PROFILE_ID=
 SIMPLEMDM_GROUP_ID=

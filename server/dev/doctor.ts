@@ -1,8 +1,8 @@
 /** Check the setup without changing anything: `npm run doctor`. Reads .dev.vars. */
 import { existsSync } from "node:fs";
 import Anthropic from "@anthropic-ai/sdk";
-import { DEFAULT_MODEL } from "../src/config.ts";
-import type { Config } from "../src/setup.ts";
+import { DEFAULT_MODEL, WISEPHONE_BUNDLE_ID } from "../src/config.ts";
+import { type Config, makeMdm } from "../src/setup.ts";
 
 if (existsSync(".dev.vars")) process.loadEnvFile(".dev.vars");
 const env = process.env as Config;
@@ -17,12 +17,15 @@ async function check(name: string, run: () => Promise<string>) {
   }
 }
 
-async function mdm<T>(path: string): Promise<T> {
+async function mdmGet(path: string): Promise<Response> {
   const r = await fetch(`https://a.simplemdm.com/api/v1${path}`, {
     headers: { authorization: `Basic ${btoa(`${env.SIMPLEMDM_API_KEY}:`)}` },
   });
   if (!r.ok) throw new Error(`SimpleMDM answered ${r.status}`);
-  return ((await r.json()) as { data: T }).data;
+  return r;
+}
+async function mdm<T>(path: string): Promise<T> {
+  return ((await (await mdmGet(path)).json()) as { data: T }).data;
 }
 type Item = { id: number; attributes: Record<string, unknown> };
 
@@ -50,13 +53,19 @@ if (!env.SIMPLEMDM_API_KEY) {
     );
     return lines.join("; ") || "none enrolled yet";
   });
-  await check("SimpleMDM allowlist profile", async () => {
-    const all = await mdm<Item[]>("/custom_configuration_profiles");
-    const hit = all.find((p) => String(p.id) === env.SIMPLEMDM_PROFILE_ID);
+  await check("SimpleMDM allowlist", async () => {
+    makeMdm(env); // refuses two lists at once
+    const [path, name] = env.SIMPLEMDM_PROFILE_ID
+      ? ["/custom_configuration_profiles", "SIMPLEMDM_PROFILE_ID"]
+      : ["/custom_declarations", "SIMPLEMDM_DECLARATION_ID"];
+    const all = await mdm<Item[]>(path);
+    const hit = all.find((p) => String(p.id) === env[name as keyof Config]);
     if (!hit)
       throw new Error(
-        `set SIMPLEMDM_PROFILE_ID to one of: ${all.map((p) => `${p.id} (${p.attributes.name})`).join(", ") || "none yet"}`,
+        `set ${name} to one of: ${all.map((p) => `${p.id} (${p.attributes.name})`).join(", ") || "none yet"}`,
       );
+    const content = await (await mdmGet(`${path}/${hit.id}/download`)).text();
+    if (!content.includes(WISEPHONE_BUNDLE_ID)) throw new Error("this list doesn't include Wisephone itself");
     return String(hit.attributes.name);
   });
   await check("SimpleMDM assignment group", async () => {

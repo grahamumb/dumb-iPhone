@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { AppleAppStore } from "../src/appstore.ts";
 import { ManualMdm, SimpleMdm } from "../src/mdm.ts";
 import { fetchPageInfo, parsePageInfo } from "../src/pageinfo.ts";
+import { makeMdm } from "../src/setup.ts";
 import { PARKING } from "./helpers.ts";
 
 type Reply = [status: number, body: unknown];
@@ -88,11 +89,24 @@ test("App Store results keep only what we use", async () => {
   ]);
 });
 
-const config = { apiKey: "k", profileId: "11", groupId: "22" };
+const config = { apiKey: "k", allowlist: { kind: "declaration", id: "11" }, groupId: "22" } as const;
 
-test("SimpleMDM: the allowlist replaces one profile", async () => {
+test("SimpleMDM: the allowlist replaces one declaration, sending only its payload", async () => {
   const { f, calls } = fakeFetch([[200, {}]]);
-  await new SimpleMdm(config, f).setAllowedApps(["com.a"]);
+  await new SimpleMdm(config, f).setAllowedApps(["com.a", "com.b"]);
+  assert.equal(
+    `${calls[0]!.method} ${calls[0]!.url}`,
+    "PATCH https://a.simplemdm.com/api/v1/custom_declarations/11",
+  );
+  const file = (calls[0]!.body as FormData).get("payload") as File;
+  assert.deepEqual(JSON.parse(await file.text()), {
+    Allowed: { AllowedApps: [{ AppIdentifier: "com.a" }, { AppIdentifier: "com.b" }] },
+  });
+});
+
+test("SimpleMDM: the older allowlist profile still works as a fallback", async () => {
+  const { f, calls } = fakeFetch([[200, {}]]);
+  await new SimpleMdm({ ...config, allowlist: { kind: "profile", id: "11" } }, f).setAllowedApps(["com.a"]);
   assert.equal(
     `${calls[0]!.method} ${calls[0]!.url}`,
     "PATCH https://a.simplemdm.com/api/v1/custom_configuration_profiles/11",
@@ -142,4 +156,17 @@ test("SimpleMDM: errors surface without the API key", async () => {
 
 test("without an MDM, nothing is attempted", async () => {
   assert.equal(new ManualMdm().mode, "manual");
+});
+
+test("the allowlist setting comes from exactly one ID", () => {
+  const base = { SIMPLEMDM_API_KEY: "k", SIMPLEMDM_GROUP_ID: "22" };
+  assert.equal(makeMdm({}).mode, "manual");
+  assert.equal(makeMdm(base).mode, "manual");
+  assert.equal(makeMdm({ ...base, SIMPLEMDM_DECLARATION_ID: "1" }).mode, "simplemdm");
+  assert.equal(makeMdm({ ...base, SIMPLEMDM_PROFILE_ID: "1" }).mode, "simplemdm");
+  // Two lists would overlap: an app missing from the stale one could never open.
+  assert.throws(
+    () => makeMdm({ ...base, SIMPLEMDM_DECLARATION_ID: "1", SIMPLEMDM_PROFILE_ID: "2" }),
+    /only one/,
+  );
 });

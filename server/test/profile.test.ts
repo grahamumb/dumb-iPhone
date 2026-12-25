@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { allowlistProfile, floorProfile } from "../src/profile.ts";
+import { allowlistDeclaration, allowlistProfile, floorProfile } from "../src/profile.ts";
 
 const isMac = process.platform === "darwin";
 function parse(xml: string) {
@@ -46,6 +46,8 @@ test("the floor closes the ways around the app, and only the locked one is unrem
 });
 
 test("an allowlist can never be empty or contain markup", () => {
+  assert.throws(() => allowlistDeclaration([]));
+  assert.throws(() => allowlistDeclaration(["<bad>"]));
   assert.throws(() => allowlistProfile([]));
   assert.throws(() => allowlistProfile(["<bad>"]));
 });
